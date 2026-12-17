@@ -15,8 +15,8 @@ export const metadata: Metadata = {
   openGraph: { type: "website", locale: site.locale, siteName: site.name, title: site.title, description: site.description, url: site.url, images: ["/og.png"] },
   twitter: { card: "summary_large_image" },
   robots: noindex ? { index: false, follow: false } : { index: true, follow: true },
-  // права в Search Console (сервисный аккаунт NikitOS) и Яндекс Вебмастере — не удалять
-  verification: { google: "j8H0CoOTPQ5mZrSsR8VsRzj5OQwxM1vuFTnH8ufKSy0", yandex: "288c3f46283a17ec" },
+  // права в Search Console (сервисный аккаунт NikitOS), Яндекс Вебмастере и Bing Webmaster — не удалять
+  verification: { google: "j8H0CoOTPQ5mZrSsR8VsRzj5OQwxM1vuFTnH8ufKSy0", yandex: "288c3f46283a17ec", other: { "msvalidate.01": "F4D7ABE85346EC1CE3B65F8C3D7B593B" } },
 };
 
 export const viewport: Viewport = {
