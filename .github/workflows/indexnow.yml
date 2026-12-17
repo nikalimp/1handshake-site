@@ -1,0 +1,40 @@
+# IndexNow после выкладки на Vercel: Яндекс и Bing узнают о новых и изменённых страницах без ожидания обхода.
+# Vercel сам собирает сайт из main и сообщает GitHub статус выкладки (deployment_status).
+# Здесь — та же сборка, чтобы сравнить текст страниц с прошлой выкладкой (scripts/indexnow.mjs prepare),
+# и отправка изменённых адресов (submit). Прошлое состояние хранит кэш Actions: на Vercel его файла нет.
+name: indexnow
+
+on:
+  deployment_status:
+  workflow_dispatch:
+
+concurrency: { group: indexnow, cancel-in-progress: false }
+
+jobs:
+  indexnow:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      INDEXNOW_STATE: .indexnow-cache/state.json
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ github.event.deployment.sha || github.sha }}" }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Прошлое состояние
+        uses: actions/cache/restore@v4
+        with: { path: .indexnow-cache, key: "indexnow-${{ github.run_id }}", restore-keys: "indexnow-" }
+      - name: IndexNow — что изменилось
+        run: mkdir -p .indexnow-cache && node scripts/indexnow.mjs prepare
+      - name: Сайт отдаёт ключ
+        run: |
+          k=$(ls public | grep -E '^[a-f0-9]{32}\.txt$')
+          curl -fsS --retry 5 --retry-delay 10 "https://1handshake.com/$k" >/dev/null
+      - name: IndexNow — отправить
+        run: node scripts/indexnow.mjs submit
+      - name: Сохранить состояние
+        uses: actions/cache/save@v4
+        with: { path: .indexnow-cache, key: "indexnow-${{ github.run_id }}" }

@@ -1,5 +1,5 @@
 // IndexNow: сообщаем Яндексу и Bing, какие страницы появились или изменились, — без ожидания обхода.
-// Запуск в GitHub Actions (deploy-site.yml):
+// Запуск в GitHub Actions (deploy-kit site.yml; на Vercel — .github/workflows/indexnow.yml после выкладки):
 //   node scripts/indexnow.mjs prepare  — после сборки: сравнивает текст страниц из sitemap с прошлой выкладкой
 //                                        (out/indexnow-state.json на сайте), пишет новый state и список изменённых URL
 //   node scripts/indexnow.mjs submit   — после заливки: отправляет изменённые URL
@@ -46,14 +46,21 @@ const mode = process.argv[2];
 
 if (mode === "prepare") {
   let prev = {};
-  try {
-    const r = await fetch(`${origin}/${STATE}`, { signal: AbortSignal.timeout(15000) });
-    if (r.ok) prev = await r.json();
-  } catch { /* первая выкладка или сайт недоступен — отправим всё */ }
+  // Vercel: state не лежит на сайте, его хранит кэш Actions — путь в INDEXNOW_STATE (workflow indexnow.yml)
+  const local = process.env.INDEXNOW_STATE;
+  if (local) {
+    try { prev = JSON.parse(fs.readFileSync(local, "utf8")); } catch { /* кэша нет — отправим всё */ }
+  } else {
+    try {
+      const r = await fetch(`${origin}/${STATE}`, { signal: AbortSignal.timeout(15000) });
+      if (r.ok) prev = await r.json();
+    } catch { /* первая выкладка или сайт недоступен — отправим всё */ }
+  }
   const next = {};
   for (const u of urls) { const h = fingerprint(u); if (h) next[u] = h; }
   const changed = Object.keys(next).filter((u) => prev[u] !== next[u]);
   fs.writeFileSync(path.join(OUT, STATE), JSON.stringify(next));
+  if (local) fs.writeFileSync(local, JSON.stringify(next));
   fs.writeFileSync(CHANGED, JSON.stringify(changed));
   console.log(`IndexNow: страниц в sitemap ${urls.length}, новых или изменённых ${changed.length}`);
   changed.forEach((u) => console.log("  " + u));
