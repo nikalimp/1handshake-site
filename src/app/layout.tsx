@@ -15,6 +15,8 @@ export const metadata: Metadata = {
   openGraph: { type: "website", locale: site.locale, siteName: site.name, title: site.title, description: site.description, url: site.url, images: ["/og.png"] },
   twitter: { card: "summary_large_image" },
   robots: noindex ? { index: false, follow: false } : { index: true, follow: true },
+  // права в Search Console (сервисный аккаунт NikitOS) и Яндекс Вебмастере — не удалять
+  verification: { google: "j8H0CoOTPQ5mZrSsR8VsRzj5OQwxM1vuFTnH8ufKSy0", yandex: "288c3f46283a17ec" },
 };
 
 export const viewport: Viewport = {
