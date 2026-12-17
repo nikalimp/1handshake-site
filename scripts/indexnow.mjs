@@ -30,8 +30,10 @@ const urls = [...fs.readFileSync(path.join(OUT, "sitemap.xml"), "utf8").matchAll
 const origin = new URL(urls[0]).origin;
 
 function fingerprint(url) {
-  const file = path.join(OUT, decodeURI(new URL(url).pathname), "index.html");
-  if (!fs.existsSync(file)) return null;
+  // trailingSlash: true → out/<путь>/index.html; false → out/<путь>.html (главная — out/index.html)
+  const p = decodeURI(new URL(url).pathname).replace(/\/$/, "");
+  const file = [path.join(OUT, p, "index.html"), path.join(OUT, `${p}.html`)].find((f) => fs.existsSync(f));
+  if (!file) return null;
   const html = fs.readFileSync(file, "utf8");
   const meta = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] ?? "";
   const text = html
